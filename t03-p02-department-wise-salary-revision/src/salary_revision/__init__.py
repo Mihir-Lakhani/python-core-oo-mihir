@@ -1,0 +1,1 @@
+"""Salary revision exercises."""
