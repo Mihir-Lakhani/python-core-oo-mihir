@@ -1,0 +1,33 @@
+name: Dependency audit
+
+on:
+  push:
+    paths:
+      - 't06-p05-supply-chain-security-audit-and-hash-locked-install/**'
+      - '.github/workflows/dependency-audit.yml'
+  pull_request:
+    paths:
+      - 't06-p05-supply-chain-security-audit-and-hash-locked-install/**'
+      - '.github/workflows/dependency-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install audit tools
+        run: python -m pip install pip-audit==2.10.1
+      - name: Hash-checked install and vulnerability audit
+        working-directory: t06-p05-supply-chain-security-audit-and-hash-locked-install
+        run: |
+          python -m venv .runtime
+          .runtime/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
+          .runtime/bin/python -m pip check
+          python -m pip_audit --require-hashes -r requirements.lock --progress-spinner off
