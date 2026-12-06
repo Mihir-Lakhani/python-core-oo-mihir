@@ -20,16 +20,14 @@ Industry skill learned:
     Returning multiple values cleanly and validating inputs at the boundary.
 """
 
-from math import isfinite
 
-
-def bmi_and_category(weight_kg: float, height_m: float) -> tuple[float, str]:
-    """Return rounded BMI and the category of the unrounded measurement."""
-    if not isfinite(weight_kg) or not isfinite(height_m):
-        raise ValueError("Weight and height must be finite")
+def bmi_and_category(weight_kg, height_m) -> tuple[float, str]:
+    """Calculate BMI and return its category."""
     if weight_kg <= 0 or height_m <= 0:
         raise ValueError("Weight and height must be positive")
+
     bmi = weight_kg / height_m**2
+
     if bmi < 18.5:
         category = "Underweight"
     elif bmi < 25:
@@ -38,18 +36,14 @@ def bmi_and_category(weight_kg: float, height_m: float) -> tuple[float, str]:
         category = "Overweight"
     else:
         category = "Obese"
+
     return round(bmi, 2), category
 
 
-def main() -> None:
-    """Read a patient's measurements and print the screening result."""
+if __name__ == "__main__":
     try:
         weight = float(input("Weight in kg: "))
         height = float(input("Height in metres: "))
         print(bmi_and_category(weight, height))
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
