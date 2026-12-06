@@ -21,65 +21,63 @@ Industry skill learned:
     First-class functions, closures, and rule pipelines.
 """
 
-from collections.abc import Callable
-from math import isfinite
 
-DiscountRule = Callable[[float], float]
-
-
-def percent_off(pct: float) -> DiscountRule:
-    """Create a function that removes the specified percentage."""
-    if not isfinite(pct) or not 0 <= pct <= 100:
+def percent_off(pct):
+    """Return a function that applies a percentage discount."""
+    if not 0 <= pct <= 100:
         raise ValueError("Discount percentage must be between 0 and 100")
 
-    def discount(price: float) -> float:
-        return price * (1 - pct / 100)
+    def discount(price):
+        return price - price * pct / 100
 
     return discount
 
 
-def flat_off(amount: float) -> DiscountRule:
-    """Create a function that subtracts a fixed amount."""
-    if not isfinite(amount) or amount < 0:
-        raise ValueError("Flat discount must be finite and non-negative")
+def flat_off(amount):
+    """Return a function that subtracts a fixed amount."""
+    if amount < 0:
+        raise ValueError("Flat discount cannot be negative")
 
-    def discount(price: float) -> float:
+    def discount(price):
         return price - amount
 
     return discount
 
 
-def min_price(floor: float) -> DiscountRule:
-    """Create a function that prevents the final price falling below a floor."""
-    if not isfinite(floor) or floor < 0:
-        raise ValueError("Price floor must be finite and non-negative")
+def min_price(floor):
+    """Return a function that keeps the price at or above the floor."""
+    if floor < 0:
+        raise ValueError("Minimum price cannot be negative")
 
-    def enforce_floor(price: float) -> float:
+    def keep_minimum(price):
         return max(price, floor)
 
-    return enforce_floor
+    return keep_minimum
 
 
-def apply_discounts(price: float, rules: list[DiscountRule]) -> float:
-    """Apply the supplied rule functions in their original order."""
-    if not isfinite(price) or price < 0:
-        raise ValueError("Starting price must be finite and non-negative")
+def apply_discounts(price, rules):
+    """Apply each rule in the supplied order."""
+    if price < 0:
+        raise ValueError("Starting price cannot be negative")
+
     for rule in rules:
         price = rule(price)
+
     return price
 
 
-def main() -> None:
-    """Read a price and an ordered list of discount rules."""
+if __name__ == "__main__":
     try:
         price = float(input("Starting price: "))
         count = int(input("Number of rules: "))
         if count < 0:
             raise ValueError("Rule count cannot be negative")
-        rules: list[DiscountRule] = []
+        rules = []
+
         for i in range(count):
             kind = input(f"Rule {i + 1} (percent/flat/floor): ").strip().lower()
             value = float(input("Rule value: "))
+
             if kind == "percent":
                 rules.append(percent_off(value))
             elif kind == "flat":
@@ -88,10 +86,7 @@ def main() -> None:
                 rules.append(min_price(value))
             else:
                 raise ValueError("Unknown rule: " + kind)
+
         print(apply_discounts(price, rules))
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
