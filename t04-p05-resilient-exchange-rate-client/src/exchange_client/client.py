@@ -32,75 +32,53 @@ Solution notes:
     service is called and there is no real waiting.
 """
 
-from collections.abc import Callable
+import time
 from functools import wraps
-from math import isfinite
-from time import monotonic
-from time import sleep as real_sleep
-from typing import ParamSpec, TypeVar
-
-P = ParamSpec("P")
-R = TypeVar("R")
 
 
-def retry(
-    times: int = 3,
-    *,
-    delay: float = 0.0,
-    sleep: Callable[[float], None] = real_sleep,
-    exceptions: tuple[type[Exception], ...] = (ConnectionError, TimeoutError),
-) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Retry transient failures, making at most times underlying calls."""
-    if times < 1 or not isfinite(delay) or delay < 0:
-        raise ValueError("Attempts must be positive and delay non-negative")
+def retry(times=3, sleep=time.sleep):
+    """Retry connection failures, with an injectable sleep function."""
+    if times < 1:
+        raise ValueError("At least one attempt is required")
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+    def decorate(function):
         @wraps(function)
-        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            for attempt in range(1, times):
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, times + 1):
                 try:
                     return function(*args, **kwargs)
-                except exceptions:
+                except (ConnectionError, TimeoutError):
                     print(f"attempt {attempt} failed")
-                    sleep(delay)
-            # The last failure is allowed to propagate to the caller.
-            return function(*args, **kwargs)
+                    if attempt == times:
+                        raise
+                    sleep(1)
 
         return wrapper
 
     return decorate
 
 
-def ttl_cache(
-    seconds: float = 60,
-    *,
-    clock: Callable[[], float] = monotonic,
-) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Cache successful results by arguments until the injected clock expires them."""
-    if not isfinite(seconds) or seconds < 0:
-        raise ValueError("Cache lifetime must be finite and non-negative")
+def ttl_cache(seconds=60, clock=time.monotonic):
+    """Cache successful results for the given lifetime in seconds."""
+    if seconds < 0:
+        raise ValueError("Cache lifetime cannot be negative")
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
-        cache: dict[tuple, tuple[float, R]] = {}
+    def decorate(function):
+        cache: dict = {}
 
         @wraps(function)
-        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        def wrapper(*args, **kwargs):
+            # The arguments identify which result belongs in the cache.
             key = (args, tuple(sorted(kwargs.items())))
-            try:
-                hash(key)
-            except TypeError:
-                # Lists/dicts cannot be dictionary keys; still call the function.
-                return function(*args, **kwargs)
-            now = clock()
-            # Remove expired entries so old argument values do not accumulate.
-            for old_key in list(cache):
-                if cache[old_key][0] <= now:
-                    del cache[old_key]
+
             if key in cache:
-                print("cache hit")
-                return cache[key][1]
+                result, saved_at = cache[key]
+                if clock() - saved_at < seconds:
+                    print("cache hit")
+                    return result
+
             result = function(*args, **kwargs)
-            cache[key] = (clock() + seconds, result)
+            cache[key] = (result, clock())
             return result
 
         return wrapper
@@ -108,27 +86,27 @@ def ttl_cache(
     return decorate
 
 
-def demonstrate(currency: str = "USD") -> None:
-    """Run the workbook scenario using a fake API and a controllable clock."""
+def demonstrate(currency="USD"):
+    """Simulate two failures and a later cache hit without real waiting."""
     calls = 0
-    current_time = 0.0
+    current_time = 0
 
-    def clock() -> float:
+    def clock():
         return current_time
 
-    def sleep(seconds: float) -> None:
+    def sleep(seconds):
         nonlocal current_time
         current_time += seconds
 
     @ttl_cache(seconds=60, clock=clock)
-    @retry(times=3, delay=1, sleep=sleep)
-    def get_rate(code: str) -> float:
+    @retry(times=3, sleep=sleep)
+    def get_rate(code):
         nonlocal calls
-        calls += 1
         if code != "USD":
-            raise ValueError("This demonstration provides only the USD example rate")
+            raise ValueError("This example provides only the USD rate")
+        calls += 1
         if calls <= 2:
-            raise ConnectionError("Simulated transient API failure")
+            raise ConnectionError("Temporary failure")
         return 83.2
 
     print(get_rate(currency))
@@ -137,14 +115,9 @@ def demonstrate(currency: str = "USD") -> None:
     print("underlying calls =", calls)
 
 
-def main() -> None:
-    """Read the example currency and demonstrate retry plus caching."""
+if __name__ == "__main__":
     try:
         currency = input("Currency [USD]: ").strip().upper() or "USD"
         demonstrate(currency)
     except (ValueError, ConnectionError, TimeoutError) as error:
         print("Error:", error)
-
-
-if __name__ == "__main__":
-    main()
