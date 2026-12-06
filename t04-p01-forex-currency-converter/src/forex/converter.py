@@ -21,52 +21,45 @@ Industry skill learned:
     Default and keyword-only arguments to design clear, hard-to-misuse APIs.
 """
 
-from math import isfinite
 
-DEFAULT_RATES = {("USD", "INR"): 83.0, ("INR", "USD"): 1 / 83.0}
-
-
-def convert(
-    amount: float,
-    from_cur: str = "USD",
-    to_cur: str = "INR",
-    rates: dict[tuple[str, str], float] | None = None,
-    *,
-    fee_pct: float = 0.0,
-) -> float:
-    """Convert money and deduct the partner fee from the converted amount."""
-    if not isfinite(amount) or amount < 0:
-        raise ValueError("Amount must be finite and non-negative")
-    if not isfinite(fee_pct) or not 0 <= fee_pct <= 100:
+def convert(amount, from_cur="USD", to_cur="INR", rates=None, *, fee_pct=0.0):
+    """Convert the amount and deduct the service fee."""
+    if amount < 0:
+        raise ValueError("Amount cannot be negative")
+    if not 0 <= fee_pct <= 100:
         raise ValueError("Fee percentage must be between 0 and 100")
-    table = DEFAULT_RATES if rates is None else rates
-    source = from_cur.upper()
-    destination = to_cur.upper()
-    if source == destination:
-        rate = 1.0
+
+    if rates is None:
+        rates = {("USD", "INR"): 83.0, ("INR", "USD"): 1 / 83.0}
+
+    from_cur = from_cur.strip().upper()
+    to_cur = to_cur.strip().upper()
+    if not from_cur or not to_cur:
+        raise ValueError("Currency codes are required")
+
+    if from_cur == to_cur:
+        rate = 1
     else:
-        pair = (source, destination)
-        if pair not in table:
-            raise ValueError(f"No rate for {source} to {destination}")
-        rate = table[pair]
-    if not isfinite(rate) or rate <= 0:
-        raise ValueError("Exchange rate must be finite and positive")
+        if (from_cur, to_cur) not in rates:
+            raise ValueError("Unsupported currency conversion")
+        rate = rates[(from_cur, to_cur)]
+
+    if rate <= 0:
+        raise ValueError("Exchange rate must be positive")
+
     converted = amount * rate
-    return round(converted * (1 - fee_pct / 100), 2)
-
-
-def main() -> None:
-    """Read a conversion using the workbook's fixed example rates."""
-    try:
-        amount = float(input("Amount: "))
-        source = input("From currency [USD]: ").strip() or "USD"
-        destination = input("To currency [INR]: ").strip() or "INR"
-        fee_text = input("Fee percentage [0]: ").strip()
-        fee = float(fee_text) if fee_text else 0.0
-        print(f"{convert(amount, source, destination, fee_pct=fee):.2f}")
-    except ValueError as error:
-        print("Invalid input:", error)
+    fee = converted * fee_pct / 100
+    return round(converted - fee, 2)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        amount = float(input("Amount: "))
+        from_cur = input("From currency [USD]: ").strip() or "USD"
+        to_cur = input("To currency [INR]: ").strip() or "INR"
+        fee = float(input("Fee percentage [0]: ") or "0")
+
+        result = convert(amount, from_cur, to_cur, fee_pct=fee)
+        print(f"{result:.2f}")
+    except (ValueError, KeyError) as error:
+        print("Invalid input:", error)
