@@ -22,56 +22,51 @@ Industry skill learned:
     *args and **kwargs for flexible internal APIs.
 """
 
-from copy import deepcopy
 
-
-def notify(
-    channel: str,
-    message: str,
-    *recipients: str,
-    priority: str = "normal",
-    **metadata: object,
-) -> list[dict[str, object]]:
-    """Build independent dispatch records; no external messages are sent."""
+def notify(channel, message, *recipients, priority="normal", **metadata):
+    """Create one dispatch dictionary for each recipient."""
     if not channel.strip() or not message.strip() or not priority.strip():
         raise ValueError("Channel, message, and priority are required")
-    if {"channel", "to", "msg", "priority"}.intersection(metadata):
-        raise ValueError("Metadata cannot replace dispatch fields")
-    records: list[dict[str, object]] = []
+    if "to" in metadata or "msg" in metadata:
+        raise ValueError("Metadata cannot replace the recipient or message")
+
+    records = []
+
     for recipient in recipients:
         if not recipient.strip():
             raise ValueError("Recipients cannot be empty")
-        record: dict[str, object] = {
+
+        record = {
             "channel": channel,
             "to": recipient,
             "msg": message,
             "priority": priority,
         }
-        record.update(deepcopy(metadata))
+        record.update(metadata)
         records.append(record)
+
     return records
 
 
-def main() -> None:
-    """Read an alert and show the dispatch records."""
+if __name__ == "__main__":
     try:
-        channel = input("Channel: ").strip()
+        channel = input("Channel: ")
         message = input("Message: ")
         recipients = input("Recipients (space-separated): ").split()
-        priority = input("Priority [normal]: ").strip() or "normal"
+        priority = input("Priority [normal]: ") or "normal"
+
+        metadata = {}
         count = int(input("Number of metadata fields: "))
         if count < 0:
             raise ValueError("Metadata count cannot be negative")
-        metadata: dict[str, object] = {}
+
         for i in range(count):
             key = input(f"Metadata {i + 1} key: ").strip()
-            if not key or key in {"channel", "message", "recipients", "priority"}:
-                raise ValueError("A non-reserved metadata key is required")
+            if not key or key in ("channel", "message", "priority", "to", "msg"):
+                raise ValueError("Enter a non-empty, non-reserved metadata key")
             metadata[key] = input("Value: ")
-        print(notify(channel, message, *recipients, priority=priority, **metadata))
-    except ValueError as error:
+
+        result = notify(channel, message, *recipients, priority=priority, **metadata)
+        print(result)
+    except (ValueError, TypeError) as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
