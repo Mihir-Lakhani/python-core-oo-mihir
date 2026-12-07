@@ -12,22 +12,17 @@ Sample Output:
 Industry skill learned: Basic inheritance and method overriding.
 """
 
-from math import isfinite
-
 
 class Vehicle:
     """Common rental data and per-day pricing."""
 
-    def __init__(self, name: str, daily_rate: float) -> None:
-        if not name.strip() or not isfinite(daily_rate) or daily_rate < 0:
-            raise ValueError(
-                "A name and a finite, non-negative daily rate are required"
-            )
+    def __init__(self, name, daily_rate):
+        if not name.strip() or daily_rate < 0:
+            raise ValueError("A name and a non-negative daily rate are required")
         self.name = name
         self.daily_rate = daily_rate
 
-    def rent_cost(self, days: int) -> float:
-        """Return the base rental price for a positive number of days."""
+    def rent_cost(self, days):
         if type(days) is not int or days <= 0:
             raise ValueError("Days must be a positive integer")
         return self.daily_rate * days
@@ -38,22 +33,21 @@ class Car(Vehicle):
 
     INSURANCE_PER_DAY = 300
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name):
         super().__init__(name, daily_rate=2000)
 
-    def rent_cost(self, days: int) -> float:
+    def rent_cost(self, days):
         return super().rent_cost(days) + self.INSURANCE_PER_DAY * days
 
 
 class Bike(Vehicle):
     """A bike uses the inherited rental calculation without insurance."""
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name):
         super().__init__(name, daily_rate=500)
 
 
-def main() -> None:
-    """Read a vehicle and rental duration."""
+if __name__ == "__main__":
     try:
         kind = input("Vehicle (car/bike): ").strip().lower()
         name = input("Vehicle name: ")
@@ -68,7 +62,3 @@ def main() -> None:
         print(f"{vehicle.rent_cost(days):g}")
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
