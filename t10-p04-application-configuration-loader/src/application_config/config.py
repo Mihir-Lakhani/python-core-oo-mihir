@@ -1,10 +1,26 @@
-"""1
+"""10.4 · Application Configuration Loader · Intermediate
+Industry scenario: A service loads its configuration from JSON delivered by a config server.
+Extra unknown keys appear after upgrades and must not crash the service.
+Task: Create Config(host='localhost', port=8080, debug=False, tags=[]) as a dataclass. Implement
+Config.from_dict that ignores unknown keys (logging a warning), to_json() using asdict, and a copy
+with changed fields using dataclasses.replace.
+Sample Input:
+text = '{"host": "prod.db", "port": 5432, "extra": 1}'
+ cfg = Config.from_dict(json.loads(text))
+ print(cfg)
+ print(replace(cfg, debug=True).debug)
+Sample Output:
+WARNING: ignoring unknown config keys: extra
+ Config(host='prod.db', port=5432, debug=False, tags=[])
+ True
+Industry skill learned: Safe configuration handling with asdict, fields and replace.
 
 Solution notes:
 dataclasses.replace normally makes a shallow copy. __post_init__ copies
 the validated string-tags list so the original and changed configuration do
 not accidentally share mutable tag storage. Unknown fields are warned about,
 not silently accepted as attributes.
+
 """
 
 import json
