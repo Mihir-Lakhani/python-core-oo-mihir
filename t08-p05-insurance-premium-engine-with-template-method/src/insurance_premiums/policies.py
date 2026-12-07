@@ -12,78 +12,75 @@ Sample Output:
 """
 
 from abc import ABC, abstractmethod
-from math import isfinite
 
 
 class Policy(ABC):
     """Fix the workflow while allowing products to implement individual steps."""
 
-    def premium(self) -> float:
-        """Calculate base plus risk loading minus discounts."""
+    def premium(self):
         return round(self.base_premium() + self.risk_loading() - self.discounts(), 2)
 
     @abstractmethod
-    def base_premium(self) -> float:
+    def base_premium(self):
         raise NotImplementedError
 
     @abstractmethod
-    def risk_loading(self) -> float:
+    def risk_loading(self):
         raise NotImplementedError
 
     @abstractmethod
-    def discounts(self) -> float:
+    def discounts(self):
         raise NotImplementedError
 
 
 class HealthPolicy(Policy):
     """Health cover with additive age and smoking loadings on the base."""
 
-    def __init__(self, age: int, sum_insured: float, smoker: bool = False) -> None:
+    def __init__(self, age, sum_insured, smoker=False):
         if type(age) is not int or age < 0:
             raise ValueError("Age must be a non-negative integer")
-        if not isfinite(sum_insured) or sum_insured < 0:
-            raise ValueError("Sum insured must be finite and non-negative")
+        if sum_insured < 0:
+            raise ValueError("Sum insured must be non-negative")
         self.age = age
         self.sum_insured = sum_insured
         self.smoker = smoker
 
-    def base_premium(self) -> float:
+    def base_premium(self):
         return self.sum_insured * 0.01
 
-    def risk_loading(self) -> float:
+    def risk_loading(self):
         base = self.base_premium()
-        loading = base * 0.20 if self.age >= 40 else 0.0
+        loading = base * 0.2 if self.age >= 40 else 0.0
         if self.smoker:
-            loading += base * 0.30
+            loading += base * 0.3
         return loading
 
-    def discounts(self) -> float:
+    def discounts(self):
         return 0.0
 
 
 class MotorPolicy(Policy):
     """Motor cover discounts its base premium by the no-claim bonus."""
 
-    def __init__(self, idv: float, ncb_pct: float = 0) -> None:
-        if not isfinite(idv) or idv < 0:
-            raise ValueError("IDV must be finite and non-negative")
-        if not isfinite(ncb_pct) or not 0 <= ncb_pct <= 100:
+    def __init__(self, idv, ncb_pct=0):
+        if idv < 0:
+            raise ValueError("IDV must be non-negative")
+        if not 0 <= ncb_pct <= 100:
             raise ValueError("No-claim bonus must be between 0 and 100")
         self.idv = idv
         self.ncb_pct = ncb_pct
 
-    def base_premium(self) -> float:
+    def base_premium(self):
         return self.idv * 0.03
 
-    def risk_loading(self) -> float:
+    def risk_loading(self):
         return 0.0
 
-    def discounts(self) -> float:
+    def discounts(self):
         return self.base_premium() * self.ncb_pct / 100
 
 
-def main() -> None:
-    """Read policy-specific inputs and run the shared premium workflow."""
+if __name__ == "__main__":
     try:
         kind = input("Policy (health/motor): ").strip().lower()
         policy: Policy
@@ -103,7 +100,3 @@ def main() -> None:
         print(policy.premium())
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
