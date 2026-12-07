@@ -13,59 +13,49 @@ Industry skill learned: Class vs instance attributes, @classmethod factory metho
 @staticmethod and computed properties.
 """
 
-from math import isfinite
-from typing import ClassVar, Self
-
 
 class Cart:
     """A cart with independent items and a tax rate shared by all carts."""
 
-    TAX_RATE: ClassVar[float] = 0.18
+    TAX_RATE = 0.18
 
-    def __init__(self) -> None:
-        self.items: list[tuple[str, float, int]] = []
+    def __init__(self):
+        self.items = []
 
-    def add_item(self, name: str, price: float, qty: int) -> None:
-        """Append one validated product line."""
+    def add_item(self, name, price, qty):
         if not name.strip():
             raise ValueError("Item name is required")
-        if not isfinite(price) or price < 0:
-            raise ValueError("Price must be finite and non-negative")
+        if price < 0:
+            raise ValueError("Price must be non-negative")
         if type(qty) is not int or qty <= 0:
             raise ValueError("Quantity must be a positive integer")
         self.items.append((name, price, qty))
 
     @classmethod
-    def from_items(cls, items: list[tuple[str, float, int]]) -> Self:
-        """Construct a cart by applying the normal item validation."""
+    def from_items(cls, items):
         cart = cls()
         for name, price, qty in items:
             cart.add_item(name, price, qty)
         return cart
 
     @staticmethod
-    def format_money(value: float) -> str:
-        """Display a monetary value with two decimal places."""
+    def format_money(value):
         return f"{value:.2f}"
 
     @property
-    def subtotal(self) -> float:
-        """Return the price of all item quantities before tax."""
-        return sum(price * qty for _, price, qty in self.items)
+    def subtotal(self):
+        return sum((price * qty for _, price, qty in self.items))
 
     @property
-    def tax(self) -> float:
-        """Calculate tax using the shared class rate."""
+    def tax(self):
         return round(self.subtotal * self.TAX_RATE, 2)
 
     @property
-    def total(self) -> float:
-        """Return the subtotal plus tax."""
+    def total(self):
         return round(self.subtotal + self.tax, 2)
 
 
-def main() -> None:
-    """Read cart lines and print subtotal, tax, and total."""
+if __name__ == "__main__":
     try:
         count = int(input("Number of items: "))
         if count < 0:
@@ -81,7 +71,3 @@ def main() -> None:
         print("Total payable:", Cart.format_money(cart.total))
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
