@@ -63,17 +63,15 @@ def simulate_timeout(service):
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.ERROR, format="%(levelname)s: %(message)s")
-    kind = input("Error example (user/service/unknown): ").strip().lower()
-    if kind not in ("user", "service", "unknown"):
-        print("Choose user, service, or unknown")
-    else:
-        try:
-            if kind == "user":
-                raise UserNotFound(input("User ID: "))
-            if kind == "service":
-                simulate_timeout(input("Service name: ").strip() or "orders")
-            else:
-                raise ValueError(input("Internal error text: "))
-        except Exception as error:
-            print(to_response(error))
+    try:
+        kind = input("Error example (user/service/unknown): ").strip().lower()
+        if kind == "user":
+            raise UserNotFound(input("User ID: "))
+        elif kind == "service":
+            simulate_timeout(input("Service name: ").strip() or "orders")
+        elif kind == "unknown":
+            raise ValueError(input("Internal error text: "))
+        else:
+            print("Choose user, service, or unknown")
+    except Exception as error:
+        print(to_response(error))
