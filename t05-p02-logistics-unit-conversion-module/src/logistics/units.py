@@ -19,40 +19,38 @@ Industry skill learned:
     The __name__ == '__main__' guard and module-level constants.
 """
 
-import argparse
-from math import isfinite
+import sys
 
 KM_TO_MILES = 0.621371
 KG_TO_LB = 2.2046226218
 
 
-def km_to_miles(km: float) -> float:
-    """Convert a non-negative distance in kilometres to miles."""
-    if not isfinite(km) or km < 0:
-        raise ValueError("Distance must be finite and non-negative")
+def km_to_miles(km):
+    if km < 0:
+        raise ValueError("Distance cannot be negative")
     return km * KM_TO_MILES
 
 
-def kg_to_lb(kg: float) -> float:
-    """Convert a non-negative weight in kilograms to pounds."""
-    if not isfinite(kg) or kg < 0:
-        raise ValueError("Weight must be finite and non-negative")
+def kg_to_lb(kg):
+    if kg < 0:
+        raise ValueError("Weight cannot be negative")
     return kg * KG_TO_LB
 
 
-def main() -> None:
-    """Read a value and unit from command-line arguments."""
-    parser = argparse.ArgumentParser(description="Convert km to miles or kg to lb")
-    parser.add_argument("value", type=float)
-    parser.add_argument("unit", choices=("km", "kg"))
-    args = parser.parse_args()
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: python -m logistics.units VALUE km|kg")
     try:
-        if args.unit == "km":
-            print(f"{km_to_miles(args.value):.2f} miles")
+        value = float(sys.argv[1])
+        unit = sys.argv[2]
+        if unit == "km":
+            print(f"{km_to_miles(value):.2f} miles")
+        elif unit == "kg":
+            print(f"{kg_to_lb(value):.2f} lb")
         else:
-            print(f"{kg_to_lb(args.value):.2f} lb")
+            raise ValueError("Choose km or kg")
     except ValueError as error:
-        parser.error(str(error))
+        raise SystemExit(str(error))
 
 
 if __name__ == "__main__":
