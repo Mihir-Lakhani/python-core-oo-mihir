@@ -26,7 +26,6 @@ Solution note:
 """
 
 from importlib import import_module
-from types import ModuleType
 
 AVAILABLE_PROVIDERS = ("razorpay", "stripe")
 
@@ -35,16 +34,14 @@ class ProviderNotFoundError(LookupError):
     """Raised when configuration names an unavailable payment provider."""
 
 
-def get_provider(name: str) -> ModuleType:
-    """Import only the requested, explicitly supported provider module."""
+def get_provider(name):
     if name not in AVAILABLE_PROVIDERS:
         available = ", ".join(AVAILABLE_PROVIDERS)
         raise ProviderNotFoundError(f"'{name}' not found. Available: {available}")
     return import_module(f".providers.{name}", package=__package__)
 
 
-def main() -> None:
-    """Read provider configuration and demonstrate a simulated charge."""
+if __name__ == "__main__":
     try:
         config = {"provider": input("Provider [razorpay]: ").strip() or "razorpay"}
         provider = get_provider(config["provider"])
@@ -54,7 +51,3 @@ def main() -> None:
         print("ProviderNotFoundError:", error)
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
