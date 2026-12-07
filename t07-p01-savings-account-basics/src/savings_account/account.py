@@ -15,42 +15,36 @@ Sample Output:
 Industry skill learned: Encapsulating state and rules inside an object.
 """
 
-from math import isfinite
-
 
 class Account:
     """Keep the balance and withdrawal rules inside the account object."""
 
-    def __init__(self, owner: str, balance: float = 0.0) -> None:
+    def __init__(self, owner, balance=0.0):
         if not owner.strip():
             raise ValueError("Owner cannot be empty")
-        if not isfinite(balance) or balance < 0:
-            raise ValueError("Opening balance must be finite and non-negative")
+        if balance < 0:
+            raise ValueError("Opening balance must be non-negative")
         self.owner = owner
         self._balance = balance
 
     @property
-    def balance(self) -> float:
-        """Return the balance without exposing a balance setter."""
+    def balance(self):
         return self._balance
 
-    def deposit(self, amount: float) -> None:
-        """Add a positive, finite amount to this account."""
-        if not isfinite(amount) or amount <= 0:
-            raise ValueError("Amount must be positive and finite")
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("Amount must be positive")
         self._balance += amount
 
-    def withdraw(self, amount: float) -> None:
-        """Remove a positive amount, refusing an overdraft."""
-        if not isfinite(amount) or amount <= 0:
-            raise ValueError("Amount must be positive and finite")
+    def withdraw(self, amount):
+        if amount <= 0:
+            raise ValueError("Amount must be positive")
         if amount > self._balance:
             raise ValueError("Insufficient balance")
         self._balance -= amount
 
 
-def main() -> None:
-    """Read an account and process user-entered deposits or withdrawals."""
+if __name__ == "__main__":
     try:
         account = Account(input("Owner: "), float(input("Opening balance: ")))
         count = int(input("Number of operations: "))
@@ -71,7 +65,3 @@ def main() -> None:
                 print("ValueError:", error)
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
