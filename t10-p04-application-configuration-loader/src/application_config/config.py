@@ -10,7 +10,6 @@ not silently accepted as attributes.
 import json
 import logging
 from dataclasses import asdict, dataclass, field, fields, replace
-from typing import Any, Self
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +23,7 @@ class Config:
     debug: bool = False
     tags: list[str] = field(default_factory=list)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         if not isinstance(self.host, str) or not self.host.strip():
             raise ValueError("Host must be a non-empty string")
         if type(self.port) is not int or not 1 <= self.port <= 65535:
@@ -38,8 +37,7 @@ class Config:
         self.tags = list(self.tags)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Self:
-        """Ignore unknown keys with a warning, then validate known settings."""
+    def from_dict(cls, data):
         known = {item.name for item in fields(cls)}
         unknown = sorted(set(data) - known)
         if unknown:
@@ -47,13 +45,11 @@ class Config:
         values = {key: value for key, value in data.items() if key in known}
         return cls(**values)
 
-    def to_json(self) -> str:
-        """Serialize dataclass fields as JSON."""
+    def to_json(self):
         return json.dumps(asdict(self))
 
 
-def main() -> None:
-    """Read JSON settings, serialize them, and copy with debug enabled."""
+if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
     try:
         text = input("Configuration JSON [defaults]: ").strip() or "{}"
@@ -66,7 +62,3 @@ def main() -> None:
         print(config.to_json())
     except (ValueError, TypeError) as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
