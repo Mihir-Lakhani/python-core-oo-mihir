@@ -21,8 +21,6 @@ Industry skill learned: Stateful object design, custom exceptions and encapsulat
 invariants.
 """
 
-from math import isfinite
-
 
 class LotFullError(Exception):
     """Raised when no parking slot is available."""
@@ -37,20 +35,18 @@ class ParkingLot:
 
     RATE_PER_HOUR = 30
 
-    def __init__(self, capacity: int) -> None:
+    def __init__(self, capacity):
         if type(capacity) is not int or capacity < 0:
             raise ValueError("Capacity must be a non-negative integer")
         self._capacity = capacity
-        self._tickets: dict[int, str] = {}
+        self._tickets = {}
         self._next_ticket = 1
 
     @property
-    def available_slots(self) -> int:
-        """Return currently unoccupied slots; this property has no setter."""
+    def available_slots(self):
         return self._capacity - len(self._tickets)
 
-    def park(self, plate: str) -> int:
-        """Park a car and return its new ticket ID."""
+    def park(self, plate):
         if not plate.strip():
             raise ValueError("Plate cannot be empty")
         if plate in self._tickets.values():
@@ -62,19 +58,17 @@ class ParkingLot:
         self._next_ticket += 1
         return ticket
 
-    def leave(self, ticket_id: int, hours: float) -> float:
-        """Validate the ticket and hours before freeing its slot."""
+    def leave(self, ticket_id, hours):
         if ticket_id not in self._tickets:
             raise InvalidTicketError("Unknown ticket")
-        if not isfinite(hours) or hours < 0:
-            raise ValueError("Hours must be finite and non-negative")
+        if hours < 0:
+            raise ValueError("Hours must be non-negative")
         fee = round(hours * self.RATE_PER_HOUR, 2)
         del self._tickets[ticket_id]
         return fee
 
 
-def main() -> None:
-    """Run a small command-driven parking lot."""
+if __name__ == "__main__":
     try:
         lot = ParkingLot(int(input("Capacity: ")))
         count = int(input("Number of operations: "))
@@ -97,7 +91,3 @@ def main() -> None:
                 print(type(error).__name__ + ":", error)
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
