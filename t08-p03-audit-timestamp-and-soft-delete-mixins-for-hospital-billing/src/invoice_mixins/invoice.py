@@ -23,27 +23,23 @@ after all three mixins, so each super().save() advances to the next step.
 Base terminates the chain; it does not call a nonexistent object.save().
 """
 
-from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime
 
 
 class Base:
     """Common state and the final persistence step in the cooperative chain."""
 
-    def __init__(
-        self, invoice_id: int, *, clock: Callable[[], datetime] | None = None
-    ) -> None:
+    def __init__(self, invoice_id, *, clock=None):
         if type(invoice_id) is not int or invoice_id <= 0:
             raise ValueError("Invoice ID must be a positive integer")
         self.invoice_id = invoice_id
-        self.log: list[str] = []
-        self.created_at: datetime | None = None
+        self.log = []
+        self.created_at = None
         self.is_deleted = False
         self.persisted = False
-        self._clock = clock if clock is not None else lambda: datetime.now(timezone.utc)
+        self._clock = clock or datetime.now
 
-    def save(self) -> None:
-        """Finish the save chain without making an external database call."""
+    def save(self):
         self.persisted = True
         self.log.append("base:persisted")
 
@@ -51,7 +47,7 @@ class Base:
 class TimestampMixin(Base):
     """Record creation time on the first save attempt."""
 
-    def save(self) -> None:
+    def save(self):
         if self.created_at is None:
             self.created_at = self._clock()
         self.log.append("timestamp:set")
@@ -61,7 +57,7 @@ class TimestampMixin(Base):
 class AuditMixin(Base):
     """Add the audit step before delegating to the next MRO class."""
 
-    def save(self) -> None:
+    def save(self):
         self.log.append("audit:begin")
         super().save()
 
@@ -69,10 +65,10 @@ class AuditMixin(Base):
 class SoftDeleteMixin(Base):
     """Keep deleted records in memory and refuse to persist them again."""
 
-    def delete(self) -> None:
+    def delete(self):
         self.is_deleted = True
 
-    def save(self) -> None:
+    def save(self):
         self.log.append("softdelete:check")
         if self.is_deleted:
             raise ValueError("Cannot save a soft-deleted invoice")
@@ -83,8 +79,7 @@ class Invoice(AuditMixin, TimestampMixin, SoftDeleteMixin, Base):
     """Combine all behaviors through cooperative super() calls."""
 
 
-def main() -> None:
-    """Create an invoice and display its MRO and save-step log."""
+if __name__ == "__main__":
     try:
         invoice = Invoice(invoice_id=int(input("Invoice ID: ")))
         invoice.save()
@@ -93,7 +88,3 @@ def main() -> None:
         print("Created at:", invoice.created_at)
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
