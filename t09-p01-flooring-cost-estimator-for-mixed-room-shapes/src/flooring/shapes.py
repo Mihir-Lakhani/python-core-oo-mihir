@@ -14,13 +14,12 @@ Industry skill learned: Method overriding and writing code against a common inte
 """
 
 from abc import ABC, abstractmethod
-from math import isfinite, pi
+from math import pi
 
 
-def positive_dimension(value: float) -> float:
-    """Validate a finite, positive room dimension."""
-    if not isfinite(value) or value <= 0:
-        raise ValueError("Dimensions must be finite and positive")
+def positive_dimension(value):
+    if value <= 0:
+        raise ValueError("Dimensions must be positive")
     return value
 
 
@@ -28,45 +27,44 @@ class Shape(ABC):
     """The only interface the estimator needs from a room shape."""
 
     @abstractmethod
-    def area(self) -> float:
+    def area(self):
         raise NotImplementedError
 
 
 class Rectangle(Shape):
-    def __init__(self, length: float, width: float) -> None:
+
+    def __init__(self, length, width):
         self.length = positive_dimension(length)
         self.width = positive_dimension(width)
 
-    def area(self) -> float:
+    def area(self):
         return float(self.length * self.width)
 
 
 class Circle(Shape):
-    def __init__(self, radius: float) -> None:
+
+    def __init__(self, radius):
         self.radius = positive_dimension(radius)
 
-    def area(self) -> float:
+    def area(self):
         return pi * self.radius**2
 
 
 class Triangle(Shape):
-    def __init__(self, base: float, height: float) -> None:
+
+    def __init__(self, base, height):
         self.base = positive_dimension(base)
         self.height = positive_dimension(height)
 
-    def area(self) -> float:
+    def area(self):
         return self.base * self.height / 2
 
 
-def estimate_cost(
-    shapes: list[Shape], rate_per_sqm: float
-) -> tuple[list[float], float, float]:
-    """Return displayed areas, total area, and cost without shape type checks."""
-    if not isfinite(rate_per_sqm) or rate_per_sqm < 0:
-        raise ValueError("Rate must be finite and non-negative")
+def estimate_cost(shapes, rate_per_sqm):
+    if rate_per_sqm < 0:
+        raise ValueError("Rate must be non-negative")
     areas = [shape.area() for shape in shapes]
     total_area = sum(areas)
-    # Keep full precision until the final cost; rounded display areas are not inputs.
     return (
         [round(area, 2) for area in areas],
         round(total_area, 2),
@@ -74,8 +72,7 @@ def estimate_cost(
     )
 
 
-def main() -> None:
-    """Read mixed room shapes and calculate their flooring estimate."""
+if __name__ == "__main__":
     try:
         count = int(input("Number of rooms: "))
         if count < 0:
@@ -102,7 +99,3 @@ def main() -> None:
         print("cost =", cost)
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
