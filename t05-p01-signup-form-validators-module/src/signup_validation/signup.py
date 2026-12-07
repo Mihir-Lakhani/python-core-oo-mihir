@@ -21,20 +21,10 @@ Industry skill learned:
     Writing reusable modules and importing them across files.
 """
 
-from typing import TypedDict
-
 from .validators import is_strong_password, is_valid_email
 
 
-class SignupResult(TypedDict):
-    """Validation outcome and all failed checks."""
-
-    ok: bool
-    errors: list[str]
-
-
-def signup(email: str, password: str) -> SignupResult:
-    """Return the combined email and password validation result."""
+def signup(email, password):
     errors = []
     if not is_valid_email(email):
         errors.append("invalid_email")
@@ -43,12 +33,7 @@ def signup(email: str, password: str) -> SignupResult:
     return {"ok": not errors, "errors": errors}
 
 
-def main() -> None:
-    """Read signup fields and display their validation result."""
+if __name__ == "__main__":
     email = input("Email: ")
     password = input("Password: ")
     print(signup(email, password))
-
-
-if __name__ == "__main__":
-    main()

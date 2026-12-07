@@ -1,26 +1,21 @@
-import re
-from string import punctuation
-
-
-def is_valid_email(text: str) -> bool:
-    """Check a basic ASCII email address for a signup form."""
-    pattern = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
-    if re.fullmatch(pattern, text) is None or ".." in text:
+def is_valid_email(text):
+    if text.count("@") != 1 or any(char.isspace() for char in text):
         return False
     local, domain = text.split("@")
+    if not local or "." not in domain or ".." in text:
+        return False
     if local.startswith(".") or local.endswith("."):
         return False
-    return all(
-        label and not label.startswith("-") and not label.endswith("-")
-        for label in domain.split(".")
-    )
+    for part in domain.split("."):
+        if not part or part.startswith("-") or part.endswith("-"):
+            return False
+    return True
 
 
-def is_strong_password(text: str) -> bool:
-    """Check length, uppercase, digit, and punctuation requirements."""
+def is_strong_password(text):
     return (
         len(text) >= 8
         and any(char.isupper() for char in text)
         and any(char.isdigit() for char in text)
-        and any(char in punctuation for char in text)
+        and any(not char.isalnum() and (not char.isspace()) for char in text)
     )
