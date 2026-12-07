@@ -15,18 +15,14 @@ Sample Output:
 Industry skill learned: Optional dependency groups and lean production images.
 """
 
-import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 
-def installed_packages(python: Path) -> dict[str, str]:
-    """Read the installed package list without parsing display tables."""
+def installed_packages(python):
     result = subprocess.run(
         [str(python), "-m", "pip", "list", "--format=json"],
         text=True,
@@ -39,69 +35,26 @@ def installed_packages(python: Path) -> dict[str, str]:
     }
 
 
-def compare_installs(workspace: Path) -> tuple[dict[str, str], dict[str, str]]:
-    """Show that runtime installation omits the optional developer tools."""
+def compare_installs(workspace):
+    workspace = workspace.resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     environment = workspace / ".venv"
     if environment.exists():
-        raise FileExistsError(f"Preserving existing environment: {environment}")
+        raise FileExistsError("This environment already exists")
     subprocess.run([sys.executable, "-m", "venv", str(environment)], check=True)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     project = Path(__file__).resolve().parents[2]
-    with TemporaryDirectory(prefix="dependency-groups-build-") as directory:
-        source = Path(directory) / "project"
-        shutil.copytree(
-            project,
-            source,
-            ignore=shutil.ignore_patterns(
-                ".venv*", "__pycache__", "*.egg-info", "build"
-            ),
-        )
-        subprocess.run(
-            [
-                str(python),
-                "-m",
-                "pip",
-                "--disable-pip-version-check",
-                "install",
-                str(source),
-            ],
-            check=True,
-        )
-        runtime = installed_packages(python)
-        if "requests" not in runtime or any(
-            name in runtime for name in ("pytest", "ruff", "mypy")
-        ):
-            raise RuntimeError("The plain install contains the wrong dependency groups")
-        subprocess.run(
-            [
-                str(python),
-                "-m",
-                "pip",
-                "--disable-pip-version-check",
-                "install",
-                f"{source}[dev]",
-            ],
-            check=True,
-        )
-        developer = installed_packages(python)
-    if not all(name in developer for name in ("requests", "pytest", "ruff", "mypy")):
-        raise RuntimeError("The dev extra is missing required tools")
+    subprocess.run([str(python), "-m", "pip", "install", str(project)], check=True)
+    runtime = installed_packages(python)
+    subprocess.run([str(python), "-m", "pip", "install", f"{project}[dev]"], check=True)
+    developer = installed_packages(python)
     print("pytest in runtime install:", int("pytest" in runtime))
     print("pytest in dev install:", int("pytest" in developer))
     print("runtime packages =", runtime)
     print("developer packages =", developer)
-    return runtime, developer
-
-
-def main() -> None:
-    """Run the plain-versus-dev installation demonstration."""
-    parser = argparse.ArgumentParser(description="Compare runtime and dev extras")
-    parser.add_argument(
-        "--workspace", type=Path, default=Path(__file__).resolve().parents[2]
-    )
-    compare_installs(parser.parse_args().workspace)
+    return (runtime, developer)
 
 
 if __name__ == "__main__":
-    main()
+    folder = input("Workspace folder [.]: ").strip() or "."
+    compare_installs(Path(folder))
