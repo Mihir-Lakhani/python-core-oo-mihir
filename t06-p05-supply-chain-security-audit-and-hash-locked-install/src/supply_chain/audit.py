@@ -24,77 +24,38 @@ in a separate environment. Audits report known published vulnerabilities;
 they are not a proof that software is free from every possible vulnerability.
 """
 
-import argparse
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
-from urllib.request import urlopen
 
 
-def create_environment(directory: Path) -> Path:
-    """Create an isolated environment without overwriting an existing one."""
+def create_environment(directory):
     if directory.exists():
-        raise FileExistsError(f"Preserving existing environment: {directory}")
+        raise FileExistsError("This environment already exists")
     subprocess.run([sys.executable, "-m", "venv", str(directory)], check=True)
     return directory / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def generate_hash_lock(requirements: Path, destination: Path) -> None:
-    """Add PyPI SHA-256 hashes for every artifact of every pinned dependency."""
-    lines = []
-    for requirement in requirements.read_text(encoding="utf-8").splitlines():
-        if not requirement or requirement.startswith("#"):
-            continue
-        name, version = requirement.split("==")
-        with urlopen(
-            f"https://pypi.org/pypi/{name}/{version}/json", timeout=30
-        ) as response:
-            release = json.load(response)
-        hashes = sorted(
-            {
-                item["digests"]["sha256"]
-                for item in release["urls"]
-                if not item.get("yanked", False)
-            }
-        )
-        if not hashes:
-            raise ValueError("No release hashes available for " + requirement)
-        lines.append(requirement + " \\")
-        for index, digest in enumerate(hashes):
-            suffix = " \\" if index < len(hashes) - 1 else ""
-            lines.append("    --hash=sha256:" + digest + suffix)
-    destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def audit_and_lock(workspace: Path) -> tuple[Path, Path]:
-    """Audit a vulnerable example, upgrade, hash-lock, and verify a fresh install."""
+def audit_and_lock(workspace):
+    workspace = workspace.resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     tools = create_environment(workspace / ".audit-tools")
     runtime = create_environment(workspace / ".runtime")
     verified = create_environment(workspace / ".verified")
     subprocess.run(
-        [
-            str(tools),
-            "-m",
-            "pip",
-            "--disable-pip-version-check",
-            "install",
-            "pip-audit==2.10.1",
-        ],
+        [str(tools), "-m", "pip", "install", "pip-audit==2.10.1", "pip-tools==7.7.0"],
         check=True,
     )
-    before_requirements = (
-        Path(__file__).resolve().parents[2] / "vulnerable-requirements.txt"
-    )
+    vulnerable = Path(__file__).resolve().parents[2] / "vulnerable-requirements.txt"
     before = subprocess.run(
         [
             str(tools),
             "-m",
             "pip_audit",
             "-r",
-            str(before_requirements),
+            str(vulnerable),
             "-f",
             "json",
             "--progress-spinner",
@@ -105,24 +66,14 @@ def audit_and_lock(workspace: Path) -> tuple[Path, Path]:
         check=False,
     )
     if before.returncode != 1:
-        raise RuntimeError(
-            "Expected a vulnerability finding; audit output: " + before.stderr
-        )
+        raise RuntimeError("Expected vulnerabilities; audit output: " + before.stderr)
     report = json.loads(before.stdout)
     findings = sum(len(package["vulns"]) for package in report["dependencies"])
     if findings == 0:
-        raise RuntimeError("The before-upgrade audit found no vulnerabilities")
+        raise RuntimeError("The old dependency had no reported vulnerabilities")
     print("Known vulnerabilities before upgrade:", findings)
     subprocess.run(
-        [
-            str(runtime),
-            "-m",
-            "pip",
-            "--disable-pip-version-check",
-            "install",
-            "requests==2.34.2",
-        ],
-        check=True,
+        [str(runtime), "-m", "pip", "install", "requests==2.34.2"], check=True
     )
     frozen = subprocess.run(
         [str(runtime), "-m", "pip", "freeze"],
@@ -146,13 +97,28 @@ def audit_and_lock(workspace: Path) -> tuple[Path, Path]:
         check=True,
     )
     lock = workspace / "requirements.lock"
-    generate_hash_lock(requirements, lock)
+    subprocess.run(
+        [
+            str(tools),
+            "-m",
+            "piptools",
+            "compile",
+            "--generate-hashes",
+            "--no-emit-index-url",
+            "--no-emit-trusted-host",
+            "--no-header",
+            "--output-file",
+            "requirements.lock",
+            "requirements.txt",
+        ],
+        check=True,
+        cwd=workspace,
+    )
     subprocess.run(
         [
             str(verified),
             "-m",
             "pip",
-            "--disable-pip-version-check",
             "install",
             "--require-hashes",
             "--only-binary=:all:",
@@ -176,19 +142,9 @@ def audit_and_lock(workspace: Path) -> tuple[Path, Path]:
         check=True,
     )
     print("Hash-checked installation and post-upgrade audit passed.")
-    return requirements, lock
-
-
-def main() -> None:
-    """Run the real audit workflow in separate disposable environments."""
-    parser = argparse.ArgumentParser(
-        description="Audit, upgrade, and hash-lock a requests environment"
-    )
-    parser.add_argument(
-        "--workspace", type=Path, default=Path(__file__).resolve().parents[2]
-    )
-    audit_and_lock(parser.parse_args().workspace)
+    return (requirements, lock)
 
 
 if __name__ == "__main__":
-    main()
+    folder = input("Workspace folder [.]: ").strip() or "."
+    audit_and_lock(Path(folder))
