@@ -29,9 +29,8 @@ class UnsupportedFormatError(ValueError):
     """Raised when the exporter factory does not support a format."""
 
 
-def headers_for(rows: list[dict[str, object]]) -> list[str]:
-    """Keep column names in their first-appearance order across all rows."""
-    headers: list[str] = []
+def headers_for(rows):
+    headers = []
     for row in rows:
         for key in row:
             if key not in headers:
@@ -43,12 +42,13 @@ class Exporter(ABC):
     """Abstract interface for a report serialization format."""
 
     @abstractmethod
-    def export(self, rows: list[dict[str, object]]) -> str:
+    def export(self, rows):
         raise NotImplementedError
 
 
 class CsvExporter(Exporter):
-    def export(self, rows: list[dict[str, object]]) -> str:
+
+    def export(self, rows):
         if not rows:
             return ""
         output = StringIO(newline="")
@@ -61,12 +61,14 @@ class CsvExporter(Exporter):
 
 
 class JsonExporter(Exporter):
-    def export(self, rows: list[dict[str, object]]) -> str:
+
+    def export(self, rows):
         return json.dumps(rows, ensure_ascii=False)
 
 
 class HtmlExporter(Exporter):
-    def export(self, rows: list[dict[str, object]]) -> str:
+
+    def export(self, rows):
         if not rows:
             return "<table></table>"
         headers = headers_for(rows)
@@ -86,23 +88,20 @@ class HtmlExporter(Exporter):
         )
 
 
-def get_exporter(extension: str) -> Exporter:
-    """Return an exporter without exposing construction details to callers."""
-    exporters: dict[str, type[Exporter]] = {
-        "csv": CsvExporter,
-        "json": JsonExporter,
-        "html": HtmlExporter,
-    }
+def get_exporter(extension):
     key = extension.lower().lstrip(".")
-    if key not in exporters:
-        raise UnsupportedFormatError(
-            f"'{extension}' is not supported. Use: csv, json, html"
-        )
-    return exporters[key]()
+    if key == "csv":
+        return CsvExporter()
+    if key == "json":
+        return JsonExporter()
+    if key == "html":
+        return HtmlExporter()
+    raise UnsupportedFormatError(
+        f"'{extension}' is not supported. Use: csv, json, html"
+    )
 
 
-def main() -> None:
-    """Read JSON records and choose their output format."""
+if __name__ == "__main__":
     try:
         extension = input("Format (csv/json/html): ").strip()
         rows = json.loads(input("Rows as a JSON list of objects: "))
@@ -112,7 +111,3 @@ def main() -> None:
         print(output, end="" if output.endswith("\n") else "\n")
     except (ValueError, TypeError) as error:
         print(type(error).__name__ + ":", error)
-
-
-if __name__ == "__main__":
-    main()
