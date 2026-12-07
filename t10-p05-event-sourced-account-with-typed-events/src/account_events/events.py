@@ -16,8 +16,7 @@ class UnknownEventError(ValueError):
     """Raised when an event type has no entry in the type registry."""
 
 
-def validate_event(account_id: str, amount: int) -> None:
-    """Keep immutable events valid from the moment they are constructed."""
+def validate_event(account_id, amount):
     if not isinstance(account_id, str) or not account_id.strip():
         raise ValueError("Account ID must be a non-empty string")
     if type(amount) is not int or amount <= 0:
@@ -31,7 +30,7 @@ class Deposited:
     account_id: str
     amount: int
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         validate_event(self.account_id, self.amount)
 
 
@@ -42,26 +41,20 @@ class Withdrawn:
     account_id: str
     amount: int
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         validate_event(self.account_id, self.amount)
 
 
-Event = Deposited | Withdrawn
-EVENT_TYPES: dict[str, type[Deposited] | type[Withdrawn]] = {
-    "Deposited": Deposited,
-    "Withdrawn": Withdrawn,
-}
+EVENT_TYPES = {"Deposited": Deposited, "Withdrawn": Withdrawn}
 
 
-def to_dict(event: Event) -> dict[str, object]:
-    """Serialize a registered event with an explicit type discriminator."""
+def to_dict(event):
     if type(event) not in EVENT_TYPES.values():
         raise UnknownEventError("Unknown event type: " + type(event).__name__)
     return {"type": type(event).__name__, **asdict(event)}
 
 
-def from_dict(data: dict[str, object]) -> Event:
-    """Rebuild and validate an event using its registered type name."""
+def from_dict(data):
     name = data.get("type")
     if not isinstance(name, str) or name not in EVENT_TYPES:
         raise UnknownEventError(f"Unknown event type: {name!r}")
@@ -74,10 +67,9 @@ def from_dict(data: dict[str, object]) -> Event:
     return EVENT_TYPES[name](account_id=account_id, amount=amount)
 
 
-def replay(events: list[Event]) -> int:
-    """Derive one account's signed balance from its ordered event history."""
+def replay(events) -> int:
     balance = 0
-    account_id: str | None = None
+    account_id = None
     for event in events:
         if type(event) not in EVENT_TYPES.values():
             raise UnknownEventError("Unknown event type: " + type(event).__name__)
@@ -92,14 +84,13 @@ def replay(events: list[Event]) -> int:
     return balance
 
 
-def main() -> None:
-    """Read account events and demonstrate JSON round-trip reconstruction."""
+if __name__ == "__main__":
     try:
         account_id = input("Account ID: ")
         count = int(input("Number of events: "))
         if count < 0:
             raise ValueError("Event count cannot be negative")
-        events: list[Event] = []
+        events = []
         for i in range(count):
             kind = input(f"Event {i + 1} (Deposited/Withdrawn): ").strip()
             amount = int(input("Amount: "))
@@ -113,7 +104,3 @@ def main() -> None:
         print("Replayed JSON balance:", replay(restored))
     except ValueError as error:
         print(type(error).__name__ + ":", error)
-
-
-if __name__ == "__main__":
-    main()
