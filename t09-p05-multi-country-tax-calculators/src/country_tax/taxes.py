@@ -22,6 +22,8 @@ included here so this independently based feature branch is runnable.
 Tax is returned in the original currency. A region/currency mismatch is an
 error rather than an implicit conversion. Registry decorators add policies
 without editing tax_for.
+The registry stores policy objects. Each country's tax() directly checks its
+currency and calculates its tax.
 """
 
 from abc import ABC, abstractmethod
@@ -39,59 +41,59 @@ class TaxPolicy(ABC):
 
     @abstractmethod
     def tax(self, amount):
-        raise NotImplementedError
-
-    def calculate(self, amount, rate, currency):
-        if amount.currency != currency:
-            raise CurrencyMismatchError(
-                f"This policy requires {currency}, got {amount.currency}"
-            )
-        return Money(amount.amount * rate, currency)
+        pass
 
 
 POLICIES: dict = {}
 
 
 def register(region):
-    key = region.upper()
-    if not key:
+    region = region.upper()
+    if not region:
         raise ValueError("Region cannot be empty")
 
-    def decorate(policy):
-        if key in POLICIES:
-            raise ValueError("Region already registered: " + key)
-        POLICIES[key] = policy
-        return policy
+    def decorator(policy_class):
+        if region in POLICIES:
+            raise ValueError("Region already registered: " + region)
+        POLICIES[region] = policy_class()
+        return policy_class
 
-    return decorate
+    return decorator
 
 
 @register("IN")
 class IndiaTax(TaxPolicy):
 
     def tax(self, amount):
-        return self.calculate(amount, Decimal("0.18"), "INR")
+        if amount.currency != "INR":
+            raise CurrencyMismatchError("India tax requires INR")
+        return Money(amount.amount * Decimal("0.18"), "INR")
 
 
 @register("AE")
 class UaeTax(TaxPolicy):
 
     def tax(self, amount):
-        return self.calculate(amount, Decimal("0.05"), "AED")
+        if amount.currency != "AED":
+            raise CurrencyMismatchError("UAE tax requires AED")
+        return Money(amount.amount * Decimal("0.05"), "AED")
 
 
 @register("US-CA")
 class CaliforniaTax(TaxPolicy):
 
     def tax(self, amount):
-        return self.calculate(amount, Decimal("0.0725"), "USD")
+        if amount.currency != "USD":
+            raise CurrencyMismatchError("California tax requires USD")
+        return Money(amount.amount * Decimal("0.0725"), "USD")
 
 
-def tax_for(region, amount):
+def tax_for(region, amount: Money) -> Money:
     key = region.upper()
     if key not in POLICIES:
         raise UnknownRegionError("Unknown tax region: " + region)
-    return POLICIES[key]().tax(amount)
+    policy = POLICIES[key]
+    return policy.tax(amount)
 
 
 if __name__ == "__main__":
