@@ -1,4 +1,4 @@
-"""7.5 Â· Money Value Object for a Billing System Â· Hard
+"""7.5 · Money Value Object for a Billing System · Hard
 Industry scenario: A billing platform lost money because amounts in different currencies were
 added together as plain numbers. The fix is a Money type that refuses invalid arithmetic.
 Task: Implement Money(amount: Decimal, currency: str) with __add__, __sub__, __mul__ (by int),
