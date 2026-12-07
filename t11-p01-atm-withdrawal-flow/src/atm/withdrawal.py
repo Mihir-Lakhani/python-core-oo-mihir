@@ -31,7 +31,8 @@ def atm_withdraw(balance, user_input):
             return "Withdrawal amount must be positive"
         if amount > balance:
             return f"Insufficient funds. Balance: {balance:g}"
-        return f"Dispensed {amount}. Balance: {balance - amount:g}"
+        balance -= amount
+        return f"Dispensed {amount}. Balance: {balance:g}"
 
 
 if __name__ == "__main__":
