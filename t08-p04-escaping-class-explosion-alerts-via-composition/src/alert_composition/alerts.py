@@ -19,8 +19,6 @@ objects, so a new channel or priority does not require every combination class.
 verify_equivalence runs the same checks against both implementations.
 """
 
-from typing import Protocol
-
 
 class LegacyAlert:
     """Inheritance design: channel/priority combinations need subclasses."""
@@ -28,7 +26,7 @@ class LegacyAlert:
     channel = ""
     priority = "NORMAL"
 
-    def send(self, message: str) -> str:
+    def send(self, message):
         if not message.strip():
             raise ValueError("Message cannot be empty")
         return f"{self.channel}[{self.priority}]: {message}"
@@ -58,60 +56,51 @@ class UrgentSlackAlert(SlackAlert):
     priority = "URGENT"
 
 
-class Channel(Protocol):
-    """The behavior required from any composable channel."""
-
-    def send(self, message: str) -> str: ...
-
-
-class Priority(Protocol):
-    """The behavior required from any composable priority."""
-
-    def format(self, message: str) -> str: ...
-
-
 class SmsChannel:
-    def send(self, message: str) -> str:
+
+    def send(self, message):
         return "SMS" + message
 
 
 class EmailChannel:
-    def send(self, message: str) -> str:
+
+    def send(self, message):
         return "EMAIL" + message
 
 
 class SlackChannel:
-    def send(self, message: str) -> str:
+
+    def send(self, message):
         return "SLACK" + message
 
 
 class Normal:
-    def format(self, message: str) -> str:
+
+    def format(self, message):
         return "[NORMAL]: " + message
 
 
 class Urgent:
-    def format(self, message: str) -> str:
+
+    def format(self, message):
         return "[URGENT]: " + message
 
 
 class Alert:
     """Composition design: choose channel and priority independently."""
 
-    def __init__(self, channel: Channel, priority: Priority) -> None:
+    def __init__(self, channel, priority):
         self.channel = channel
         self.priority = priority
 
-    def send(self, message: str) -> str:
-        """Format and deliver an alert without external service calls."""
+    def send(self, message):
         if not message.strip():
             raise ValueError("Message cannot be empty")
         return self.channel.send(self.priority.format(message))
 
 
-def verify_equivalence() -> bool:
-    """Run identical behavioral checks against all six old/new combinations."""
-    pairs: list[tuple[LegacyAlert, Alert]] = [
+def verify_equivalence():
+    pairs = [
         (EmailAlert(), Alert(EmailChannel(), Normal())),
         (SmsAlert(), Alert(SmsChannel(), Normal())),
         (SlackAlert(), Alert(SlackChannel(), Normal())),
@@ -126,14 +115,9 @@ def verify_equivalence() -> bool:
     return True
 
 
-def main() -> None:
-    """Choose independent channel and priority objects for an alert."""
-    channels: dict[str, Channel] = {
-        "sms": SmsChannel(),
-        "email": EmailChannel(),
-        "slack": SlackChannel(),
-    }
-    priorities: dict[str, Priority] = {"normal": Normal(), "urgent": Urgent()}
+if __name__ == "__main__":
+    channels = {"sms": SmsChannel(), "email": EmailChannel(), "slack": SlackChannel()}
+    priorities = {"normal": Normal(), "urgent": Urgent()}
     try:
         channel = input("Channel (sms/email/slack): ").strip().lower()
         priority = input("Priority (normal/urgent): ").strip().lower()
@@ -144,7 +128,3 @@ def main() -> None:
         print("Both designs pass the same checks:", verify_equivalence())
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
