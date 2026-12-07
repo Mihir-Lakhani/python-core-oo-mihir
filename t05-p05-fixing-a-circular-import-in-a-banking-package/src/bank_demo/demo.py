@@ -35,14 +35,9 @@ Solution notes:
     and allows runtime annotation inspection without missing type names.
     TYPE_CHECKING is appropriate when the dependency exists only for typing;
     it does not solve a real runtime dependency on the other module.
-    The broken package is created in a temporary directory and imported in
-    a subprocess, keeping the working packages importable and mypy-clean.
+    broken_bank/ contains the intentionally broken example. The demo catches
+    its ImportError; both fixed packages remain independently importable.
 """
-
-import subprocess
-import sys
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from bank.accounts import apply_transaction
 from bank.transactions import create_transaction
@@ -53,50 +48,23 @@ from bank_typechecking.transactions import (
 )
 
 
-def reproduce_circular_import() -> str:
-    """Reproduce the original ImportError in an isolated temporary package."""
-    broken_files = {
-        "__init__.py": "from .transactions import Transaction\n",
-        "accounts.py": (
-            "from .transactions import Transaction\n" "class Account: pass\n"
-        ),
-        "transactions.py": (
-            "from .accounts import Account\n" "class Transaction: pass\n"
-        ),
-    }
-    with TemporaryDirectory(prefix="bank-circular-import-") as directory:
-        package = Path(directory) / "bank"
-        package.mkdir()
-        for name, source in broken_files.items():
-            (package / name).write_text(source, encoding="utf-8")
-        result = subprocess.run(
-            [sys.executable, "-B", "-c", "import bank.accounts"],
-            cwd=directory,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-    if result.returncode == 0 or "ImportError" not in result.stderr:
-        raise RuntimeError("The broken example did not reproduce the expected error")
-    return result.stderr.strip().splitlines()[-1]
+def reproduce_circular_import():
+    try:
+        from broken_bank.accounts import Account as BrokenAccount
 
-
-def main() -> None:
-    """Show the original failure and both working dependency arrangements."""
-    print("Before fix:")
-    print(reproduce_circular_import())
-
-    account = Account("A1")
-    transaction = create_transaction(account, 100.0)
-    apply_transaction(account, transaction)
-    print("Shared-types fix: OK; balance =", account.balance)
-
-    typed_account = TypedAccount("A1")
-    typed_transaction = create_typed_transaction(typed_account, 100.0)
-    typed_account.apply_transaction(typed_transaction)
-    print("TYPE_CHECKING fix: OK; balance =", typed_account.balance)
-    print("Preferred fix: shared types, for a clear one-way dependency structure.")
+        BrokenAccount()
+    except ImportError as error:
+        return f"ImportError: {error}"
+    raise RuntimeError("The broken example did not reproduce the import error")
 
 
 if __name__ == "__main__":
-    main()
+    print("Before fix:")
+    print(reproduce_circular_import())
+    account = Account("A1")
+    apply_transaction(account, create_transaction(account, 100.0))
+    print("Shared-types fix: OK; balance =", account.balance)
+    typed_account = TypedAccount("A1")
+    typed_account.apply_transaction(create_typed_transaction(typed_account, 100.0))
+    print("TYPE_CHECKING fix: OK; balance =", typed_account.balance)
+    print("Preferred fix: shared types, for a clear one-way dependency structure.")

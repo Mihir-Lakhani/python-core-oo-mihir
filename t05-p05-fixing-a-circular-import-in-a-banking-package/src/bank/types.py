@@ -1,19 +1,12 @@
-"""Shared types; this module does not import either business module."""
-
-from dataclasses import dataclass
-
-
-@dataclass
 class Account:
-    """A bank account in the import-structure demonstration."""
 
-    account_id: str
-    balance: float = 0.0
+    def __init__(self, account_id, balance=0.0):
+        self.account_id = account_id
+        self.balance = balance
 
 
-@dataclass(frozen=True)
 class Transaction:
-    """A signed balance change for one account."""
 
-    account_id: str
-    amount: float
+    def __init__(self, account_id, amount):
+        self.account_id = account_id
+        self.amount = amount
