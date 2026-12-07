@@ -14,8 +14,9 @@ imported ids: [1]
 Industry skill learned: Aggregating failures with ExceptionGroup and except* for batch jobs.
 
 Solution notes:
-Requires Python 3.11 or newer. Each invalid record contributes one error.
-KeyError.args[0] gives its message without the extra quotes added by str().
+Requires Python 3.11 or newer. The function collects one error per invalid
+record, raises the group, and reports it with except* in the same place.
+KeyError.args[0] gives its message without extra quotes.
 """
 
 import json
@@ -29,19 +30,25 @@ def import_customers(records):
             errors.append(ValueError("record must be a dictionary"))
             continue
         record_id = record.get("id", "?")
+        age = record.get("age")
         if "id" not in record:
             errors.append(KeyError("record: missing id"))
         elif "age" not in record:
             errors.append(KeyError(f"id {record_id}: missing age"))
-        elif type(record["age"]) is not int:
+        elif type(age) is not int:
             errors.append(ValueError(f"id {record_id}: age must be int"))
-        elif record["age"] < 0:
+        elif age < 0:
             errors.append(ValueError(f"id {record_id}: age must be >= 0"))
         else:
             imported.append(record_id)
     print("imported ids:", imported)
-    if errors:
-        raise ExceptionGroup("Customer import errors", errors)
+    try:
+        if errors:
+            raise ExceptionGroup("Customer import errors", errors)
+    except* ValueError as group:
+        print("ValueError group:", [str(error) for error in group.exceptions])
+    except* KeyError as group:
+        print("KeyError group:", [error.args[0] for error in group.exceptions])
     return imported
 
 
@@ -50,12 +57,6 @@ if __name__ == "__main__":
         records = json.loads(input("Customer records as a JSON list: "))
         if not isinstance(records, list):
             raise TypeError("Records must be a JSON list")
+        import_customers(records)
     except (ValueError, TypeError) as error:
         print("Invalid input:", error)
-    else:
-        try:
-            import_customers(records)
-        except* ValueError as group:
-            print("ValueError group:", [str(error) for error in group.exceptions])
-        except* KeyError as group:
-            print("KeyError group:", [error.args[0] for error in group.exceptions])

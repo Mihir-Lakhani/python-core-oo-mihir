@@ -54,6 +54,8 @@ For Question 11.4, paste this JSON list when prompted:
 [{"id": 1, "age": 30}, {"id": 2, "age": -5}, {"id": 3}, {"id": 4, "age": "x"}]
 ```
 
+`import_customers()` reports the valid IDs and both error groups, then returns the valid IDs.
+
 For Question 11.5, enter `create_shipment` to reproduce the sample rollback, or `none` to let every step succeed. The optional compensation mapping allows other step and undo functions.
 
 Question 11.3 logs the simulated original error separately from the public response. The timeout and order-fulfillment examples use local simulations.
