@@ -1,7 +1,6 @@
 """1"""
 
 from dataclasses import FrozenInstanceError, dataclass
-from math import isfinite
 
 
 @dataclass(frozen=True)
@@ -12,15 +11,14 @@ class Product:
     name: str
     price: float
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         if not self.sku.strip() or not self.name.strip():
             raise ValueError("SKU and product name are required")
-        if not isfinite(self.price) or self.price < 0:
-            raise ValueError("Price must be finite and non-negative")
+        if self.price < 0:
+            raise ValueError("Price must be non-negative")
 
 
-def main() -> None:
-    """Read products, sort by price, and demonstrate frozen fields."""
+if __name__ == "__main__":
     try:
         count = int(input("Number of products: "))
         if count < 0:
@@ -39,13 +37,8 @@ def main() -> None:
         )
         if items:
             try:
-                # Intentional invalid assignment required by the exercise.
-                items[0].price = 1.0  # type: ignore[misc]
+                items[0].price = 1.0  # type: ignore[misc]  # Deliberate frozen-field error.
             except FrozenInstanceError as error:
                 print("FrozenInstanceError:", error)
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
