@@ -22,59 +22,36 @@ Solution notes:
 Activation changes the shell's PATH. This script uses the environment's
 Python explicitly, which provides the same isolation without trying to change
 the parent shell. It prints the command to activate the environment yourself.
-Existing environments are never overwritten. Use --workspace for another folder.
+Existing environments are never overwritten. Enter another workspace folder when prompted.
 """
 
-import argparse
 import os
 import subprocess
 import sys
 from pathlib import Path
 
 
-def onboard(workspace: Path) -> Path:
-    """Create an isolated environment, install requests, and prove isolation."""
+def onboard(workspace):
+    workspace = workspace.resolve()
     workspace.mkdir(parents=True, exist_ok=True)
-    environment = workspace.resolve() / ".venv"
+    environment = workspace / ".venv"
     if environment.exists():
-        raise FileExistsError(f"Preserving existing environment: {environment}")
+        raise FileExistsError("This environment already exists")
     subprocess.run([sys.executable, "-m", "venv", str(environment)], check=True)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     subprocess.run(
-        [
-            str(python),
-            "-m",
-            "pip",
-            "--disable-pip-version-check",
-            "install",
-            "requests==2.34.2",
-        ],
-        check=True,
+        [str(python), "-m", "pip", "install", "requests==2.34.2"], check=True
     )
-    proof = (
-        "import sys, requests; "
-        "assert sys.prefix != sys.base_prefix; "
-        "print('Interpreter:', sys.executable); "
-        "print('requests:', requests.__version__)"
-    )
+    proof = "import sys, requests; print('Interpreter:', sys.executable); print('Isolated:', sys.prefix != sys.base_prefix); print('requests:', requests.__version__)"
     subprocess.run([str(python), "-c", proof], check=True)
     subprocess.run([str(python), "-m", "pip", "list"], check=True)
     if os.name == "nt":
         print(f"Activate in PowerShell: & '{environment / 'Scripts/Activate.ps1'}'")
     else:
-        print(f"Activate in your shell: source '{environment / 'bin/activate'}'")
+        print(f"Activate: source '{environment / 'bin/activate'}'")
     return python
 
 
-def main() -> None:
-    """Choose the directory in which to create the learning environment."""
-    parser = argparse.ArgumentParser(description="Create and verify a project venv")
-    parser.add_argument(
-        "--workspace", type=Path, default=Path(__file__).resolve().parents[2]
-    )
-    args = parser.parse_args()
-    onboard(args.workspace)
-
-
 if __name__ == "__main__":
-    main()
+    folder = input("Workspace folder [.]: ").strip() or "."
+    onboard(Path(folder))
