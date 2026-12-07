@@ -16,9 +16,9 @@ microservices.
 
 Solution notes:
 The sample abbreviates the compensation details. The optional compensations
-dictionary maps each step to (undo_name, undo_action); default mappings make
-the exact sample input work. Pass another mapping to use different actions.
-The sample actions and compensations are local simulations.
+dictionary maps each step to (undo_name, undo_action); defaults make the exact
+sample input work. The runner stores undo operations after successful actions
+and calls them in reverse order on failure. The examples are local simulations.
 """
 
 
@@ -37,28 +37,24 @@ def run_saga(steps, compensations=None):
             "charge_card": ("refund", ok),
             "create_shipment": ("cancel_shipment", ok),
         }
-    for name, _action in steps:
-        if name not in compensations:
-            raise ValueError("Missing compensation for " + name)
-    completed: list[str] = []
+    completed: list = []
     log = []
     for name, action in steps:
         try:
+            undo_name, undo = compensations[name]
             action()
         except Exception:
             log.append(f"{name}:FAILED")
-            for completed_name in reversed(completed):
-                undo_name, compensate = compensations[completed_name]
+            for undo_name, undo in reversed(completed):
                 try:
-                    compensate()
+                    undo()
                 except Exception:
                     log.append(f"{undo_name}:FAILED")
                 else:
                     log.append(f"{undo_name}:ok")
             return log
-        else:
-            completed.append(name)
-            log.append(f"{name}:ok")
+        completed.append((undo_name, undo))
+        log.append(f"{name}:ok")
     return log
 
 
@@ -67,7 +63,7 @@ if __name__ == "__main__":
     failing_step = input(
         "Fail step (reserve_stock/charge_card/create_shipment/none): "
     ).strip()
-    if failing_step not in names and failing_step != "none":
+    if failing_step not in names + ["none"]:
         print("Choose one of the listed steps or none")
     else:
         steps = [(name, fail if name == failing_step else ok) for name in names]
