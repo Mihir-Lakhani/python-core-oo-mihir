@@ -40,38 +40,31 @@ class Money:
     _amount: Decimal
     _currency: str
 
-    def __init__(self, amount: Decimal, currency: str) -> None:
+    def __init__(self, amount, currency):
         if not isinstance(amount, Decimal):
             raise TypeError("amount must be a Decimal")
         if not amount.is_finite():
             raise ValueError("Amount must be finite")
-        if (
-            not isinstance(currency, str)
-            or len(currency) != 3
-            or not currency.isascii()
-            or not currency.isalpha()
-        ):
+        if len(currency) != 3 or not currency.isalpha():
             raise ValueError("Currency must be a three-letter code")
         object.__setattr__(self, "_amount", amount.quantize(Decimal("0.01")))
         object.__setattr__(self, "_currency", currency.upper())
 
     @property
-    def amount(self) -> Decimal:
-        """Return the immutable decimal amount."""
+    def amount(self):
         return self._amount
 
     @property
-    def currency(self) -> str:
-        """Return the canonical uppercase currency code."""
+    def currency(self):
         return self._currency
 
-    def __setattr__(self, name: str, value: object) -> None:
+    def __setattr__(self, name, value):
         raise AttributeError("Money is immutable")
 
-    def __delattr__(self, name: str) -> None:
+    def __delattr__(self, name):
         raise AttributeError("Money is immutable")
 
-    def __add__(self, other: "Money") -> "Money":
+    def __add__(self, other):
         if not isinstance(other, Money):
             return NotImplemented
         if self.currency != other.currency:
@@ -80,7 +73,7 @@ class Money:
             )
         return Money(self.amount + other.amount, self.currency)
 
-    def __sub__(self, other: "Money") -> "Money":
+    def __sub__(self, other):
         if not isinstance(other, Money):
             return NotImplemented
         if self.currency != other.currency:
@@ -89,35 +82,34 @@ class Money:
             )
         return Money(self.amount - other.amount, self.currency)
 
-    def __mul__(self, multiplier: int) -> "Money":
+    def __mul__(self, multiplier):
         if type(multiplier) is not int:
             return NotImplemented
         return Money(self.amount * multiplier, self.currency)
 
-    def __rmul__(self, multiplier: int) -> "Money":
+    def __rmul__(self, multiplier):
         return self * multiplier
 
-    def __eq__(self, other: object) -> bool:
+    def __eq__(self, other):
         if not isinstance(other, Money):
             return NotImplemented
         return self.amount == other.amount and self.currency == other.currency
 
-    def __lt__(self, other: "Money") -> bool:
+    def __lt__(self, other):
         if not isinstance(other, Money):
             return NotImplemented
         if self.currency != other.currency:
             raise CurrencyMismatchError("Cannot compare different currencies")
         return self.amount < other.amount
 
-    def __hash__(self) -> int:
+    def __hash__(self):
         return hash((self.amount, self.currency))
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return f"Money({self.amount:.2f}, {self.currency!r})"
 
 
-def main() -> None:
-    """Read two amounts and demonstrate safe value-object operations."""
+if __name__ == "__main__":
     try:
         a = Money(Decimal(input("First amount: ")), input("First currency: ").strip())
         b = Money(Decimal(input("Second amount: ")), input("Second currency: ").strip())
@@ -129,7 +121,3 @@ def main() -> None:
         print("Distinct money values:", len({a, b}))
     except (ValueError, TypeError, InvalidOperation) as error:
         print(type(error).__name__ + ":", error)
-
-
-if __name__ == "__main__":
-    main()
