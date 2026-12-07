@@ -1,4 +1,18 @@
-"""1"""
+"""10.1 · Retail Product Catalog Records · Easy
+Industry scenario: A retail catalog service handles thousands of product records. They must
+never be modified after loading and must be sortable by price.
+Task: Create @dataclass(frozen=True) Product(sku, name, price). Sort a list by price. Show that
+assigning to a field raises FrozenInstanceError.
+Sample Input:
+items = [Product('P3', 'Mouse', 499), Product('P1', 'Keyboard', 1299),
+       Product('P2', 'Cable', 99)]
+ [p.name for p in sorted(items, key=lambda p: p.price)]
+ items[0].price = 1
+Sample Output:
+['Cable', 'Mouse', 'Keyboard']
+ FrozenInstanceError: cannot assign to field 'price'
+Industry skill learned: Immutable data transfer objects with almost no boilerplate.
+"""
 
 from dataclasses import FrozenInstanceError, dataclass
 
