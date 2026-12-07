@@ -1,4 +1,19 @@
-"""1"""
+"""10.2 · Patient Record with Safe Defaults · Easy
+Industry scenario: A clinic system once showed one patient's allergies on another patient's
+chart, because a list was shared as a default value.
+Task: Create Patient(name, age, allergies) as a dataclass where allergies defaults to an empty list
+using field(default_factory=list). Prove that two patients do not share the list.
+Sample Input:
+p1 = Patient('Asha', 34)
+ p1.allergies.append('penicillin')
+ p2 = Patient('Ravi', 41)
+ print(p1)
+ print(p2.allergies)
+Sample Output:
+Patient(name='Asha', age=34, allergies=['penicillin'])
+ []
+Industry skill learned: The mutable default trap and default_factory.
+"""
 
 from dataclasses import dataclass, field
 
