@@ -21,78 +21,59 @@ then pins a compatible urllib3 with constraints.txt. A constraint alone
 cannot override the original SDK's urllib3<2 requirement.
 """
 
-import argparse
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 
-def resolve_conflict(workspace: Path) -> tuple[str, str]:
-    """Demonstrate pip check detecting a conflict, then upgrade the legacy SDK."""
+def resolve_conflict(workspace):
+    workspace = workspace.resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     environment = workspace / ".venv"
     if environment.exists():
-        raise FileExistsError(f"Preserving existing environment: {environment}")
+        raise FileExistsError("This environment already exists")
     subprocess.run([sys.executable, "-m", "venv", str(environment)], check=True)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     project = Path(__file__).resolve().parents[2]
-    with TemporaryDirectory(prefix="local-sdk-build-") as directory:
-        packages = Path(directory) / "packages"
-        shutil.copytree(project / "local_packages", packages)
-        pip = [str(python), "-m", "pip", "--disable-pip-version-check"]
-        subprocess.run([*pip, "install", "urllib3==1.26.20"], check=True)
-        # Deliberately bypass resolution only to reproduce a broken environment.
-        subprocess.run(
-            [
-                *pip,
-                "install",
-                "--no-deps",
-                str(packages / "legacy_v1"),
-                str(packages / "modern"),
-            ],
-            check=True,
-        )
-        before = subprocess.run(
-            [*pip, "check"], text=True, capture_output=True, check=False
-        )
-        if before.returncode != 1 or "modern-sdk" not in before.stdout:
-            raise RuntimeError("The expected dependency conflict was not reproduced")
-        print("Before fix:")
-        print(before.stdout.strip())
-        # A constraint cannot make <2 and >=2 compatible. Upgrade the SDK first.
-        subprocess.run(
-            [
-                *pip,
-                "install",
-                "--upgrade",
-                "-c",
-                str(project / "constraints.txt"),
-                str(packages / "legacy_v2"),
-                str(packages / "modern"),
-            ],
-            check=True,
-        )
-        after = subprocess.run(
-            [*pip, "check"], text=True, capture_output=True, check=True
-        )
+    packages = project / "local_packages"
+    pip = [str(python), "-m", "pip"]
+    subprocess.run([*pip, "install", "urllib3==1.26.20"], check=True)
+    subprocess.run(
+        [
+            *pip,
+            "install",
+            "--no-deps",
+            str(packages / "legacy_v1"),
+            str(packages / "modern"),
+        ],
+        check=True,
+    )
+    before = subprocess.run(
+        [*pip, "check"], text=True, capture_output=True, check=False
+    )
+    if before.returncode != 1 or "modern-sdk" not in before.stdout:
+        raise RuntimeError("The expected conflict was not reproduced")
+    print("Before fix:")
+    print(before.stdout.strip())
+    subprocess.run(
+        [
+            *pip,
+            "install",
+            "--upgrade",
+            "-c",
+            str(project / "constraints.txt"),
+            str(packages / "legacy_v2"),
+            str(packages / "modern"),
+        ],
+        check=True,
+    )
+    after = subprocess.run([*pip, "check"], text=True, capture_output=True, check=True)
     print("After fix:")
     print(after.stdout.strip())
-    return before.stdout.strip(), after.stdout.strip()
-
-
-def main() -> None:
-    """Run the SDK conflict example in an isolated workspace."""
-    parser = argparse.ArgumentParser(
-        description="Reproduce and fix incompatible SDK dependencies"
-    )
-    parser.add_argument(
-        "--workspace", type=Path, default=Path(__file__).resolve().parents[2]
-    )
-    resolve_conflict(parser.parse_args().workspace)
+    return (before.stdout.strip(), after.stdout.strip())
 
 
 if __name__ == "__main__":
-    main()
+    folder = input("Workspace folder [.]: ").strip() or "."
+    resolve_conflict(Path(folder))
