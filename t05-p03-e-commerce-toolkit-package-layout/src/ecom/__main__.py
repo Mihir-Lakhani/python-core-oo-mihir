@@ -23,9 +23,7 @@ Industry skill learned:
 
 from . import calculate_total
 
-
-def main() -> None:
-    """Read item prices and display a discounted, tax-inclusive total."""
+if __name__ == "__main__":
     try:
         prices = [float(value) for value in input("Prices (space-separated): ").split()]
         rate_text = input("GST rate [0.18]: ").strip()
@@ -35,7 +33,3 @@ def main() -> None:
         print(calculate_total(prices, gst_rate=rate, discount_pct=discount))
     except ValueError as error:
         print("Invalid input:", error)
-
-
-if __name__ == "__main__":
-    main()
