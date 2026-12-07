@@ -25,9 +25,7 @@ without editing tax_for.
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
-from typing import TypeVar
 
 from money_value.money import CurrencyMismatchError, Money
 
@@ -40,11 +38,10 @@ class TaxPolicy(ABC):
     """Polymorphic interface for calculating tax in a region."""
 
     @abstractmethod
-    def tax(self, amount: Money) -> Money:
+    def tax(self, amount):
         raise NotImplementedError
 
-    def calculate(self, amount: Money, rate: Decimal, currency: str) -> Money:
-        """Apply a rate while preserving and validating the amount's currency."""
+    def calculate(self, amount, rate, currency):
         if amount.currency != currency:
             raise CurrencyMismatchError(
                 f"This policy requires {currency}, got {amount.currency}"
@@ -52,17 +49,15 @@ class TaxPolicy(ABC):
         return Money(amount.amount * rate, currency)
 
 
-T = TypeVar("T", bound=TaxPolicy)
-POLICIES: dict[str, type[TaxPolicy]] = {}
+POLICIES: dict = {}
 
 
-def register(region: str) -> Callable[[type[T]], type[T]]:
-    """Register a new policy class without changing tax_for."""
+def register(region):
     key = region.upper()
     if not key:
         raise ValueError("Region cannot be empty")
 
-    def decorate(policy: type[T]) -> type[T]:
+    def decorate(policy):
         if key in POLICIES:
             raise ValueError("Region already registered: " + key)
         POLICIES[key] = policy
@@ -73,32 +68,33 @@ def register(region: str) -> Callable[[type[T]], type[T]]:
 
 @register("IN")
 class IndiaTax(TaxPolicy):
-    def tax(self, amount: Money) -> Money:
+
+    def tax(self, amount):
         return self.calculate(amount, Decimal("0.18"), "INR")
 
 
 @register("AE")
 class UaeTax(TaxPolicy):
-    def tax(self, amount: Money) -> Money:
+
+    def tax(self, amount):
         return self.calculate(amount, Decimal("0.05"), "AED")
 
 
 @register("US-CA")
 class CaliforniaTax(TaxPolicy):
-    def tax(self, amount: Money) -> Money:
+
+    def tax(self, amount):
         return self.calculate(amount, Decimal("0.0725"), "USD")
 
 
-def tax_for(region: str, amount: Money) -> Money:
-    """Dispatch to a registered policy without region-specific conditionals."""
+def tax_for(region, amount):
     key = region.upper()
     if key not in POLICIES:
         raise UnknownRegionError("Unknown tax region: " + region)
     return POLICIES[key]().tax(amount)
 
 
-def main() -> None:
-    """Read a region and a Money value and print its tax."""
+if __name__ == "__main__":
     try:
         region = input("Region (IN/AE/US-CA): ").strip()
         amount = Decimal(input("Amount: "))
@@ -106,7 +102,3 @@ def main() -> None:
         print(tax_for(region, Money(amount, currency)))
     except (ValueError, TypeError, InvalidOperation) as error:
         print(type(error).__name__ + ":", error)
-
-
-if __name__ == "__main__":
-    main()
