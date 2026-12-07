@@ -1,7 +1,6 @@
 """1"""
 
 from dataclasses import dataclass, field
-from math import isfinite
 
 
 @dataclass(frozen=True)
@@ -12,15 +11,13 @@ class LineItem:
     qty: int
     unit_price: float
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         if not self.sku.strip():
             raise ValueError("SKU is required")
         if type(self.qty) is not int or self.qty <= 0:
             raise ValueError(f"qty must be positive for sku {self.sku}")
-        if not isfinite(self.unit_price) or self.unit_price < 0:
-            raise ValueError(
-                f"unit_price must be finite and non-negative for sku {self.sku}"
-            )
+        if self.unit_price < 0:
+            raise ValueError(f"unit_price must be non-negative for sku {self.sku}")
 
 
 @dataclass
@@ -30,7 +27,7 @@ class Order:
     order_id: str
     items: list[LineItem] = field(default_factory=list)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self):
         if not self.order_id.strip():
             raise ValueError("Order ID is required")
         if not all(isinstance(item, LineItem) for item in self.items):
@@ -38,13 +35,11 @@ class Order:
         self.items = list(self.items)
 
     @property
-    def total(self) -> float:
-        """Calculate quantity times unit price without storing a stale total."""
+    def total(self):
         return round(sum(item.qty * item.unit_price for item in self.items), 2)
 
 
-def main() -> None:
-    """Read and validate order lines before calculating the total."""
+if __name__ == "__main__":
     try:
         order_id = input("Order ID: ")
         count = int(input("Number of line items: "))
@@ -59,7 +54,3 @@ def main() -> None:
         print(Order(order_id, items).total)
     except ValueError as error:
         print("ValueError:", error)
-
-
-if __name__ == "__main__":
-    main()
