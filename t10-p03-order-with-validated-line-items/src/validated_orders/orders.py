@@ -1,4 +1,16 @@
-"""1"""
+"""10.3 · Order with Validated Line Items · Intermediate
+Industry scenario: An order service must reject impossible data, such as zero quantities,
+before it reaches the payment system.
+Task: Create LineItem(sku, qty, unit_price) and Order(order_id, items) dataclasses. __post_init__
+validates that qty is positive and the price is not negative. Order.total is a computed property.
+Sample Input:
+Order('O1', [LineItem('P1', 2, 499.0), LineItem('P2', 1, 150.0)]).total
+ Order('O2', [LineItem('P2', 0, 150.0)])
+Sample Output:
+1148.0
+ ValueError: qty must be positive for sku P2
+Industry skill learned: Validation in __post_init__ so invalid objects cannot exist.
+"""
 
 from dataclasses import dataclass, field
 
