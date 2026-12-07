@@ -20,7 +20,7 @@ reported total is rounded to two decimal places.
 
 import csv
 from math import isfinite
-from os import remove
+from pathlib import Path
 
 
 class InvalidAmountError(ValueError):
@@ -38,10 +38,12 @@ def parse_amount(text):
 
 
 def process_payments(path):
-    lock = f"{path}.lock"
-    with open(lock, "x", encoding="utf-8"):
+    lock = Path(str(path) + ".lock")
+    with lock.open("x", encoding="utf-8"):
         pass
-    result: dict = {"processed": 0, "failed": [], "total": 0.0}
+    processed = 0
+    failed = []
+    total = 0.0
     try:
         with open(path, newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
@@ -53,15 +55,18 @@ def process_payments(path):
                         raise ValueError("row must contain id,amount")
                     amount = parse_amount(row["amount"])
                 except ValueError as error:
-                    result["failed"].append((reader.line_num, str(error)))
+                    failed.append((reader.line_num, str(error)))
                 else:
-                    result["processed"] += 1
-                    result["total"] += amount
+                    processed += 1
+                    total += amount
     finally:
-        remove(lock)
-    total = round(result["total"], 2)
-    result["total"] = int(total) if total.is_integer() else total
-    return result
+        lock.unlink()
+    total = round(total, 2)
+    return {
+        "processed": processed,
+        "failed": failed,
+        "total": int(total) if total.is_integer() else total,
+    }
 
 
 if __name__ == "__main__":
