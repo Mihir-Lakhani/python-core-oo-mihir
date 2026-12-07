@@ -1,4 +1,19 @@
-"""1
+"""10.5 · Event-Sourced Account with Typed Events · Hard
+Industry scenario: A bank stores every account change as an immutable event so that
+auditors can replay history. Events are serialized to JSON for the event store and rebuilt later.
+Task: Create frozen, slotted, keyword-only dataclasses Deposited and Withdrawn. Write to_dict
+and from_dict using a type registry, and replay(events) -> int that derives the balance. Unknown
+event types raise UnknownEventError.
+Sample Input:
+events = [Deposited(account_id='A1', amount=500), Withdrawn(account_id='A1',
+amount=200)]
+ print(replay(events))
+ print([to_dict(e) for e in events])
+Sample Output:
+300
+ [{'type': 'Deposited', 'account_id': 'A1', 'amount': 500},
+  {'type': 'Withdrawn', 'account_id': 'A1', 'amount': 200}]
+Industry skill learned: Event sourcing with frozen, slots, kw_only and round-trip serialization.
 
 Solution notes:
 The registry selects the dataclass during deserialization; no eval is used.
@@ -6,6 +21,7 @@ Amounts are positive integers, while replay applies the event's credit/debit
 direction. Replay is a projection, not a withdrawal-authorization function,
 and can produce a negative balance. Mixed-account histories are rejected.
 Frozen fields, slots, and keyword-only construction are all demonstrated.
+
 """
 
 import json
